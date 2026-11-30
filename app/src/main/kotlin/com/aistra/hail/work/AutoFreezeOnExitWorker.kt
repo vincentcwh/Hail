@@ -24,13 +24,15 @@ class AutoFreezeOnExitWorker(context: Context, params: WorkerParameters) : Worke
         val latest = HSystem.latestForegroundEvent(applicationContext, launchTime - 2_000L, now)
             ?: return reschedule(packageName, userId, launchTime, CHECK_INTERVAL_SECONDS)
 
-        // The clone is still in the foreground. Keep a lightweight, delayed WorkManager check.
-        if (latest.first == packageName) {
+        // Only auto-freeze after the launcher/home screen becomes foreground.
+        // Switching directly to another app does not trigger a freeze.
+        val homePackage = HSystem.homePackageName(applicationContext)
+        if (latest.first == packageName || (homePackage != null && latest.first != homePackage)) {
             return reschedule(packageName, userId, launchTime, CHECK_INTERVAL_SECONDS)
         }
 
-        // The latest resumed app is no longer the clone. Count the requested 10 seconds
-        // from that foreground transition, not from the original launch time.
+        // The launcher is now foreground. Count the requested 10 seconds from
+        // the launcher's foreground transition, not from the original app launch.
         val remainingMillis = FREEZE_DELAY_MILLIS - (now - latest.second)
         if (remainingMillis > 0L) {
             return reschedule(packageName, userId, launchTime, (remainingMillis + 999L) / 1_000L)
