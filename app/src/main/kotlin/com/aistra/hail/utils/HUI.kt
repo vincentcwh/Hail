@@ -3,6 +3,8 @@ package com.aistra.hail.utils
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.net.Uri
 import android.widget.Toast
 import androidx.core.content.getSystemService
@@ -25,6 +27,12 @@ object HUI {
 
     fun showToast(resId: Int, text: CharSequence, isLengthLong: Boolean = false) =
         showToast(app.getString(resId, text), isLengthLong)
+
+    fun showToastOneSecond(resId: Int, text: CharSequence) {
+        val toast = Toast.makeText(app, app.getString(resId, text), Toast.LENGTH_SHORT)
+        toast.show()
+        Handler(Looper.getMainLooper()).postDelayed({ toast.cancel() }, 1_000L)
+    }
 
     fun startActivity(action: String = Intent.ACTION_VIEW, uri: String): Boolean = runCatching {
         app.startActivity(
