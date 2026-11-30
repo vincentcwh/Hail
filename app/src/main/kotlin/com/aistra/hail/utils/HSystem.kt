@@ -41,6 +41,24 @@ object HSystem {
     fun checkOpUsageStats(context: Context): Boolean =
         checkOp(context, AppOpsManager.OPSTR_GET_USAGE_STATS)
 
+    fun homePackageName(context: Context): String? {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.resolveActivity(
+                intent,
+                android.content.pm.PackageManager.ResolveInfoFlags.of(
+                    android.content.pm.PackageManager.MATCH_DEFAULT_ONLY.toLong()
+                )
+            )?.activityInfo?.packageName
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.resolveActivity(
+                intent,
+                android.content.pm.PackageManager.MATCH_DEFAULT_ONLY
+            )?.activityInfo?.packageName
+        }
+    }
+
     fun latestForegroundEvent(context: Context, beginTime: Long, endTime: Long): Pair<String, Long>? {
         val manager = context.getSystemService<UsageStatsManager>() ?: return null
         val events = manager.queryEvents(beginTime, endTime) ?: return null
