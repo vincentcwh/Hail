@@ -16,6 +16,7 @@ class AutoFreezeOnExitWorker(context: Context, params: WorkerParameters) : Worke
         val packageName = inputData.getString(HailData.KEY_PACKAGE) ?: return Result.failure()
         val userId = inputData.getInt(KEY_USER_ID, -1)
         val launchTime = inputData.getLong(KEY_LAUNCH_TIME, 0L)
+        if (!HailData.autoFreezeOnExit) return Result.success()
         if (userId <= 0 || launchTime <= 0L || CloneUserManager.userId != userId) return Result.success()
         if (!HSystem.checkOpUsageStats(applicationContext)) return Result.success()
 
