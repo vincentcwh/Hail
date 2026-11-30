@@ -183,6 +183,18 @@ class SettingsFragment : MainFragment(), MenuProvider {
             horizontalDivider()
             preferenceCategory(key = "auto_freeze", title = { Text(text = stringResource(R.string.auto_freeze)) })
             switchPreference(
+                key = HailData.AUTO_FREEZE_ON_EXIT,
+                defaultValue = false,
+                onValueChange = { _, value ->
+                    if (value && !HSystem.checkOpUsageStats(requireContext())) {
+                        startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        false
+                    } else true
+                },
+                titleId = R.string.auto_freeze_clone_on_exit,
+                icon = Icons.Outlined.AppShortcut
+            )
+            switchPreference(
                 rememberState = { autoFreezeAfterLock },
                 onValueChange = { _, value ->
                     app.setAutoFreezeService(value)

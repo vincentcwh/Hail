@@ -415,6 +415,9 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             updateCurrentList()
         }
         if (CloneUserManager.launchApp(packageName)) {
+            if (HailData.autoFreezeOnExit && HSystem.checkOpUsageStats(requireContext())) {
+                HWork.scheduleAutoFreezeOnExit(packageName, CloneUserManager.userId, System.currentTimeMillis())
+            }
             HShortcuts.addDynamicShortcut(packageName)
         } else {
             HUI.showToast(R.string.activity_not_found)

@@ -2,6 +2,8 @@ package com.aistra.hail.utils
 
 import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
+import android.app.usage.UsageEvents
+import android.os.Build
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -38,6 +40,27 @@ object HSystem {
 
     fun checkOpUsageStats(context: Context): Boolean =
         checkOp(context, AppOpsManager.OPSTR_GET_USAGE_STATS)
+
+    fun latestForegroundEvent(context: Context, beginTime: Long, endTime: Long): Pair<String, Long>? {
+        val manager = context.getSystemService<UsageStatsManager>() ?: return null
+        val events = manager.queryEvents(beginTime, endTime) ?: return null
+        val event = UsageEvents.Event()
+        var latest: Pair<String, Long>? = null
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            val isForeground = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                event.eventType == UsageEvents.Event.ACTIVITY_RESUMED
+            } else {
+                @Suppress("DEPRECATION")
+                event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND
+            }
+            val packageName = event.packageName ?: continue
+            if (isForeground && (latest == null || event.timeStamp >= latest.second)) {
+                latest = packageName to event.timeStamp
+            }
+        }
+        return latest
+    }
 
     fun isForegroundApp(context: Context, packageName: String): Boolean {
         val usageStatsManager = context.getSystemService<UsageStatsManager>()!!
