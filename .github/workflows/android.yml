@@ -1,4 +1,5 @@
 name: Android CI - Fork Build
+# Rebuild latest manual-order branch after the one-second Toast update.
 
 on:
   push:
