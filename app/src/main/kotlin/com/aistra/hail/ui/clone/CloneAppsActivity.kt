@@ -17,6 +17,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.aistra.hail.R
 import com.aistra.hail.utils.HShizuku
+import com.aistra.hail.utils.HUI
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -264,11 +265,10 @@ class CloneAppsActivity : AppCompatActivity() {
                     "pm default-state --user $userId $packageName"
                 }
                 shell(command)
-                Toast.makeText(
-                    this@CloneAppsActivity,
-                    getString(if (freeze) R.string.clone_frozen else R.string.clone_unfrozen, packageName),
-                    Toast.LENGTH_SHORT
-                ).show()
+                HUI.showToastOneSecond(
+                    if (freeze) R.string.clone_frozen else R.string.clone_unfrozen,
+                    packageName
+                )
                 succeeded = true
             } catch (e: Exception) {
                 Toast.makeText(
