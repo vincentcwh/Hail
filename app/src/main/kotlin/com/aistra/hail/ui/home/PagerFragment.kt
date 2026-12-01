@@ -245,8 +245,9 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 7 -> exportToClipboard(listOf(info))
                 8 -> removeCheckedApp(pkg)
                 9 -> {
-                    setListFrozen(false, listOf(info), false)
-                    if (!AppManager.isAppFrozen(pkg)) removeCheckedApp(pkg)
+                    setListFrozen(false, listOf(info), false) { succeeded ->
+                        if (succeeded) removeCheckedApp(pkg)
+                    }
                 }
             }
         }.setNeutralButton(R.string.action_details) { _, _ ->
@@ -425,18 +426,44 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
 
     private fun setListFrozen(
-        frozen: Boolean, list: List<AppInfo> = HailData.checkedList, updateList: Boolean = true
+        frozen: Boolean,
+        list: List<AppInfo> = HailData.checkedList,
+        updateList: Boolean = true,
+        onComplete: ((Boolean) -> Unit)? = null
     ) {
-        val filtered = list.filter { AppManager.isAppFrozen(it.packageName) != frozen }
-        when (val result = AppManager.setListFrozen(frozen, *filtered.toTypedArray())) {
-            null -> HUI.showToast(R.string.permission_denied)
-            else -> {
-                if (updateList) updateCurrentList()
+        // Snapshot the selection before any caller clears or changes it.
+        val targetList = list.toList()
+        val root = _binding?.root ?: return
+        val progressSnackbar = Snackbar.make(
+            root,
+            getString(if (frozen) R.string.msg_freeze_processing else R.string.msg_unfreeze_processing),
+            Snackbar.LENGTH_INDEFINITE
+        )
+        progressSnackbar.show()
+
+        // Shizuku process creation, shell execution and package-state verification are blocking.
+        // Keep all of them off the main thread so feedback appears immediately.
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                val filtered = targetList.filter {
+                    AppManager.isAppFrozen(it.packageName) != frozen
+                }
+                AppManager.setListFrozen(frozen, *filtered.toTypedArray())
+            }
+
+            progressSnackbar.dismiss()
+            if (updateList) updateCurrentList()
+
+            if (result == null) {
+                Snackbar.make(binding.root, R.string.permission_denied, Snackbar.LENGTH_SHORT).show()
+                onComplete?.invoke(false)
+            } else {
                 Snackbar.make(
                     binding.root,
                     getString(if (frozen) R.string.msg_freeze else R.string.msg_unfreeze, result),
-                    Snackbar.LENGTH_LONG
+                    Snackbar.LENGTH_SHORT
                 ).setDuration(1_000).show()
+                onComplete?.invoke(true)
             }
         }
     }
