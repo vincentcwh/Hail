@@ -223,7 +223,7 @@ class ApiActivity : ComponentActivity() {
         when (val result = AppManager.setListFrozen(frozen, *filtered.toTypedArray())) {
             null -> throw IllegalStateException(getString(R.string.permission_denied))
             else -> {
-                HUI.showToast(
+                HUI.showToastOneSecond(
                     if (frozen) R.string.msg_freeze else R.string.msg_unfreeze, result
                 )
                 app.setAutoFreezeService()
