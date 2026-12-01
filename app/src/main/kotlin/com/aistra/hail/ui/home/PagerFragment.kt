@@ -432,9 +432,11 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             null -> HUI.showToast(R.string.permission_denied)
             else -> {
                 if (updateList) updateCurrentList()
-                HUI.showToastOneSecond(
-                    if (frozen) R.string.msg_freeze else R.string.msg_unfreeze, result
-                )
+                Snackbar.make(
+                    binding.root,
+                    getString(if (frozen) R.string.msg_freeze else R.string.msg_unfreeze, result),
+                    Snackbar.LENGTH_LONG
+                ).setDuration(1_000).show()
             }
         }
     }
