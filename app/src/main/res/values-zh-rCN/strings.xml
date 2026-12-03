@@ -159,6 +159,7 @@
     <string name="donate_kofi">Ko-fi</string>
     <string name="mode_jailbreak_disable">越狱 - 停用</string>
     <string name="clone_shizuku_missing">未检测到 Shizuku，请先启动 Shizuku。</string>
+    <string name="clone_root_missing">未获得 Root 权限，请在 KernelSU 中授予 Hail Duo Root 权限。</string>
     <string name="clone_shizuku_denied">Shizuku 权限未授予。</string>
     <string name="clone_no_users">没有发现可管理的分身用户（User ID 0 已排除）。</string>
     <string name="clone_operation_blocked">操作已阻止：用户或应用标识不符合安全条件。</string>
