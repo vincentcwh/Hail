@@ -111,7 +111,7 @@ class CloneAppsActivity : AppCompatActivity() {
     private fun refreshUsers() {
         if (loading) return
         if (!HShell.checkSU) {
-            statusText.text = getString(R.string.permission_denied)
+            statusText.text = getString(R.string.clone_root_missing)
             return
         }
 
