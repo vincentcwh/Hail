@@ -38,7 +38,7 @@ object CloneUserManager {
         if (!hasRootPermission()) return -1
         val (code, output) = executeRoot("pm list users")
         if (code != 0) return -1
-        val userRegex = Regex("""UserInfo\\{(\\d+):([^:}]+)""")
+        val userRegex = Regex("""UserInfo\{(\d+):([^:}]+)""")
         val ids = userRegex.findAll(output.orEmpty()).mapNotNull { it.groupValues[1].toIntOrNull() }
             .filter { it > 0 }.toList()
         val found = ids.firstOrNull { it == 128 } ?: ids.firstOrNull() ?: return -1
@@ -93,5 +93,5 @@ object CloneUserManager {
         return code == 0 && !output.orEmpty().contains("Error:")
     }
 
-    private val PACKAGE_REGEX = Regex("""[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+""")
+    private val PACKAGE_REGEX = Regex("""[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+""")
 }
