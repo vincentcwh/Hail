@@ -16,12 +16,11 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.aistra.hail.R
-import com.aistra.hail.utils.HShizuku
+import com.aistra.hail.utils.HShell
 import com.aistra.hail.utils.HUI
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import rikka.shizuku.Shizuku
 
 /**
  * Manage packages installed in Honor/OEM clone users without touching owner user 0.
@@ -45,24 +44,14 @@ class CloneAppsActivity : AppCompatActivity() {
     private var suppressSpinnerCallback = false
     private var loading = false
 
-    private val permissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
-        if (requestCode == REQUEST_SHIZUKU && grantResult == PackageManager.PERMISSION_GRANTED) {
-            refreshUsers()
-        } else if (requestCode == REQUEST_SHIZUKU) {
-            statusText.text = getString(R.string.clone_shizuku_denied)
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         title = getString(R.string.title_clone_apps)
-        Shizuku.addRequestPermissionResultListener(permissionListener)
         buildContent()
         refreshUsers()
     }
 
     override fun onDestroy() {
-        Shizuku.removeRequestPermissionResultListener(permissionListener)
         super.onDestroy()
     }
 
@@ -121,13 +110,8 @@ class CloneAppsActivity : AppCompatActivity() {
 
     private fun refreshUsers() {
         if (loading) return
-        if (!Shizuku.pingBinder()) {
-            statusText.text = getString(R.string.clone_shizuku_missing)
-            return
-        }
-        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
-            statusText.text = getString(R.string.clone_shizuku_permission)
-            Shizuku.requestPermission(REQUEST_SHIZUKU)
+        if (!HShell.checkSU) {
+            statusText.text = getString(R.string.permission_denied)
             return
         }
 
@@ -165,7 +149,7 @@ class CloneAppsActivity : AppCompatActivity() {
                     shouldLoadApps = true
                 }
             } catch (e: Exception) {
-                statusText.text = getString(R.string.operation_failed, e.message ?: "Shizuku")
+                statusText.text = getString(R.string.operation_failed, e.message ?: "Root")
             } finally {
                 loading = false
                 refreshButton.isEnabled = true
@@ -285,7 +269,7 @@ class CloneAppsActivity : AppCompatActivity() {
     }
 
     private suspend fun shell(command: String): String = withContext(Dispatchers.IO) {
-        val (code, output) = HShizuku.execute(command)
+        val (code, output) = HShell.execute(command, root = true)
         if (code != 0) throw IllegalStateException(output?.takeIf { it.isNotBlank() } ?: "exit=$code")
         output.orEmpty()
     }
@@ -308,7 +292,6 @@ class CloneAppsActivity : AppCompatActivity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     companion object {
-        private const val REQUEST_SHIZUKU = 7281
         private val USER_PATTERN = Regex("""UserInfo\{(\d+):([^:}]+)""")
         private val PACKAGE_PATTERN = Regex("""[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+""")
     }
