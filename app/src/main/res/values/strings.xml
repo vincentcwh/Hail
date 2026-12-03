@@ -162,6 +162,7 @@
     <string name="state_uninstalled">Uninstalled</string>
     <string name="mode_jailbreak_disable">Jailbreak - Disable</string>
     <string name="clone_shizuku_missing">Shizuku is not running.</string>
+    <string name="clone_root_missing">Root permission is not granted. Please authorize Hail Duo in KernelSU.</string>
     <string name="clone_shizuku_denied">Shizuku permission was denied.</string>
     <string name="clone_no_users">No secondary clone user found. Owner user 0 is excluded.</string>
     <string name="clone_operation_blocked">Operation blocked by safety checks.</string>
