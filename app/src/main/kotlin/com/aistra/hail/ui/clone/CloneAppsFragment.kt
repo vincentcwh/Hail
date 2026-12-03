@@ -44,7 +44,7 @@ class CloneAppsFragment : MainFragment() {
     private fun loadCloneApps() {
         if (loading || _binding == null) return
         if (!CloneUserManager.hasRootPermission()) {
-            HUI.showToast(R.string.permission_denied)
+            HUI.showToast(R.string.clone_root_missing)
             binding.refresh.isRefreshing = false
             return
         }
