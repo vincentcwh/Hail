@@ -190,7 +190,7 @@ class CloneAppsActivity : AppCompatActivity() {
                     appContainer.addView(empty)
                 }
             } catch (e: Exception) {
-                statusText.text = getString(R.string.operation_failed, e.message ?: "Shizuku")
+                statusText.text = getString(R.string.operation_failed, e.message ?: "Root")
             } finally {
                 loading = false
                 refreshButton.isEnabled = true
@@ -257,7 +257,7 @@ class CloneAppsActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 Toast.makeText(
                     this@CloneAppsActivity,
-                    getString(R.string.operation_failed, e.message ?: "Shizuku"),
+                    getString(R.string.operation_failed, e.message ?: "Root"),
                     Toast.LENGTH_LONG
                 ).show()
             } finally {
