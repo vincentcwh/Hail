@@ -76,7 +76,7 @@ class CloneAppsFragment : MainFragment() {
                 adapter.submitList(result.second)
                 if (result.first < 0) HUI.showToast(R.string.clone_no_users)
             } catch (e: Exception) {
-                HUI.showToast(R.string.operation_failed, e.message ?: "Shizuku")
+                HUI.showToast(R.string.operation_failed, e.message ?: "Root")
             } finally {
                 loading = false
                 if (_binding != null) binding.refresh.isRefreshing = false
