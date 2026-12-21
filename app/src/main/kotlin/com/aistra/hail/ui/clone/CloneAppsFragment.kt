@@ -10,7 +10,6 @@ import com.aistra.hail.R
 import com.aistra.hail.app.CloneUserManager
 import com.aistra.hail.databinding.FragmentAppsBinding
 import com.aistra.hail.ui.main.MainFragment
-import com.aistra.hail.utils.HShell
 import com.aistra.hail.utils.HUI
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -43,7 +42,7 @@ class CloneAppsFragment : MainFragment() {
 
     private fun loadCloneApps() {
         if (loading || _binding == null) return
-        if (!CloneUserManager.hasRootPermission()) {
+        if (!CloneUserManager.hasExecutionPermission()) {
             HUI.showToast(R.string.clone_root_missing)
             binding.refresh.isRefreshing = false
             return
@@ -53,7 +52,7 @@ class CloneAppsFragment : MainFragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
-                    val usersOutput = HShell.execute("pm list users", root = true).second.orEmpty()
+                    val usersOutput = CloneUserManager.executeCommand("pm list users").second.orEmpty()
                     val userRegex = Regex("""UserInfo\{(\d+):([^:}]+)""")
                     val userId = userRegex.findAll(usersOutput).mapNotNull { it.groupValues[1].toIntOrNull() }
                         .firstOrNull { it == 128 }
@@ -61,7 +60,7 @@ class CloneAppsFragment : MainFragment() {
                             .firstOrNull { it > 0 }
                         ?: return@withContext -1 to emptyList<CloneAppItem>()
                     CloneUserManager.setUserId(userId)
-                    val output = HShell.execute("pm list packages --user $userId -3", root = true)
+                    val output = CloneUserManager.executeCommand("pm list packages --user $userId -3")
                     if (output.first != 0) throw IllegalStateException(output.second ?: "Unable to list clone apps")
                     CloneUserManager.refreshDisabledPackages()
                     val pm = requireContext().packageManager
@@ -76,7 +75,7 @@ class CloneAppsFragment : MainFragment() {
                 adapter.submitList(result.second)
                 if (result.first < 0) HUI.showToast(R.string.clone_no_users)
             } catch (e: Exception) {
-                HUI.showToast(R.string.operation_failed, e.message ?: "Root")
+                HUI.showToast(R.string.operation_failed, e.message ?: "Root / Shizuku")
             } finally {
                 loading = false
                 if (_binding != null) binding.refresh.isRefreshing = false
