@@ -97,7 +97,7 @@ object CloneUserManager {
     fun launchApp(packageName: String): Boolean {
         if (!PACKAGE_REGEX.matches(packageName)) return false
         val id = resolveUserId()
-        if (id <= 0 || !hasRootPermission()) return false
+        if (id <= 0 || !hasExecutionPermission()) return false
         val intent = app.packageManager.getLaunchIntentForPackage(packageName) ?: return false
         val component = intent.component ?: intent.resolveActivity(app.packageManager) ?: return false
         val (code, output) = executeCommand("am start --user $id -n ${component.flattenToString()}")
