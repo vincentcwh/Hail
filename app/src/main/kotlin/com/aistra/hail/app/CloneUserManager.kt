@@ -1,14 +1,15 @@
 package com.aistra.hail.app
 
-import android.content.Intent
+import android.content.pm.PackageManager
 import androidx.preference.PreferenceManager
 import com.aistra.hail.HailApp.Companion.app
 import com.aistra.hail.utils.HShell
+import com.aistra.hail.utils.HShizuku
+import rikka.shizuku.Shizuku
 
 /**
- * Root-only, user-scoped operations for Honor's app-clone profile.
- * Every package operation explicitly targets a secondary Android user.
- * This manager never falls back to Shizuku or owner user 0.
+ * Root-preferred, Shizuku-fallback operations for Honor's app-clone profile.
+ * Every package operation explicitly targets a secondary Android user and never user 0.
  */
 object CloneUserManager {
     private const val KEY_USER_ID = "hail_duo_clone_user_id"
@@ -28,15 +29,25 @@ object CloneUserManager {
         return true
     }
 
-    private fun executeRoot(command: String): Pair<Int, String?> =
-        HShell.execute(command, root = true)
+    /** Root is preferred; Shizuku shell is used only when Root is unavailable. */
+    fun hasExecutionPermission(): Boolean =
+        HShell.checkSU || (runCatching {
+            Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+        }.getOrDefault(false))
 
-    fun hasRootPermission(): Boolean = HShell.checkSU
+    fun executeCommand(command: String): Pair<Int, String?> {
+        if (HShell.checkSU) return HShell.execute(command, root = true)
+        val shizukuReady = runCatching {
+            Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+        }.getOrDefault(false)
+        return if (shizukuReady) HShizuku.execute(command, root = false)
+        else 1 to "Neither Root nor authorized Shizuku is available"
+    }
 
     fun resolveUserId(): Int {
         userId.takeIf { it > 0 }?.let { return it }
-        if (!hasRootPermission()) return -1
-        val (code, output) = executeRoot("pm list users")
+        if (!hasExecutionPermission()) return -1
+        val (code, output) = executeCommand("pm list users")
         if (code != 0) return -1
         val userRegex = Regex("""UserInfo\{(\d+):([^:}]+)""")
         val ids = userRegex.findAll(output.orEmpty()).mapNotNull { it.groupValues[1].toIntOrNull() }
@@ -47,10 +58,10 @@ object CloneUserManager {
     }
 
     fun refreshDisabledPackages(): Boolean {
-        if (!hasRootPermission()) return false
+        if (!hasExecutionPermission()) return false
         val id = resolveUserId()
         if (id <= 0) return false
-        val (code, output) = executeRoot("pm list packages --user $id -d")
+        val (code, output) = executeCommand("pm list packages --user $id -d")
         if (code != 0) return false
         disabledPackages = output.orEmpty().lineSequence()
             .map { it.trim() }.filter { it.startsWith("package:") }
@@ -70,13 +81,13 @@ object CloneUserManager {
     fun setAppFrozen(packageName: String, frozen: Boolean): Boolean {
         if (!PACKAGE_REGEX.matches(packageName)) return false
         val id = resolveUserId()
-        if (id <= 0 || !hasRootPermission()) return false
+        if (id <= 0 || !hasExecutionPermission()) return false
         val command = if (frozen) {
             "am force-stop --user $id $packageName && pm disable-user --user $id $packageName"
         } else {
             "pm enable --user $id $packageName"
         }
-        val (code, _) = executeRoot(command)
+        val (code, _) = executeCommand(command)
         if (code != 0) return false
         cacheUserId = -1
         if (!refreshDisabledPackages()) return false
@@ -89,7 +100,7 @@ object CloneUserManager {
         if (id <= 0 || !hasRootPermission()) return false
         val intent = app.packageManager.getLaunchIntentForPackage(packageName) ?: return false
         val component = intent.component ?: intent.resolveActivity(app.packageManager) ?: return false
-        val (code, output) = executeRoot("am start --user $id -n ${component.flattenToString()}")
+        val (code, output) = executeCommand("am start --user $id -n ${component.flattenToString()}")
         return code == 0 && !output.orEmpty().contains("Error:")
     }
 
