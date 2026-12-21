@@ -16,7 +16,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.aistra.hail.R
-import com.aistra.hail.utils.HShell
+import com.aistra.hail.app.CloneUserManager
 import com.aistra.hail.utils.HUI
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -110,8 +110,8 @@ class CloneAppsActivity : AppCompatActivity() {
 
     private fun refreshUsers() {
         if (loading) return
-        if (!HShell.checkSU) {
-            statusText.text = getString(R.string.clone_root_missing)
+        if (!CloneUserManager.hasExecutionPermission()) {
+            statusText.text = getString(R.string.clone_permission_missing)
             return
         }
 
@@ -149,7 +149,7 @@ class CloneAppsActivity : AppCompatActivity() {
                     shouldLoadApps = true
                 }
             } catch (e: Exception) {
-                statusText.text = getString(R.string.operation_failed, e.message ?: "Root")
+                statusText.text = getString(R.string.operation_failed, e.message ?: "Root / Shizuku")
             } finally {
                 loading = false
                 refreshButton.isEnabled = true
@@ -246,7 +246,7 @@ class CloneAppsActivity : AppCompatActivity() {
                 val command = if (freeze) {
                     "am force-stop --user $userId $packageName && pm disable-user --user $userId $packageName"
                 } else {
-                    "pm default-state --user $userId $packageName"
+                    "pm enable --user $userId $packageName"
                 }
                 shell(command)
                 HUI.showToastOneSecond(
@@ -269,7 +269,7 @@ class CloneAppsActivity : AppCompatActivity() {
     }
 
     private suspend fun shell(command: String): String = withContext(Dispatchers.IO) {
-        val (code, output) = HShell.execute(command, root = true)
+        val (code, output) = CloneUserManager.executeCommand(command)
         if (code != 0) throw IllegalStateException(output?.takeIf { it.isNotBlank() } ?: "exit=$code")
         output.orEmpty()
     }
